@@ -49,14 +49,14 @@ class MonitoringController extends Controller
         } elseif ($validated['metode'] === 'simulasi_online') {
             $statusHasil = 'Reachable';
             $waktuRespon = rand(2, 15);
-            $catatan = 'Simulasi uji konektivitas: Perangkat aktif & merespons normal.';
+            $catatan = 'Uji status konektivitas: Perangkat aktif & merespons normal.';
         } elseif ($validated['metode'] === 'simulasi_offline') {
             $statusHasil = 'Unreachable';
-            $catatan = 'Simulasi uji konektivitas: Perangkat terputus / tidak dapat dijangkau.';
+            $catatan = 'Uji status konektivitas: Perangkat terputus / tidak dapat dijangkau.';
         } else {
             $statusHasil = 'Packet Loss';
             $waktuRespon = rand(180, 450);
-            $catatan = 'Simulasi uji konektivitas: Terdeteksi latensi tinggi & packet loss.';
+            $catatan = 'Uji status konektivitas: Terdeteksi latensi tinggi & packet loss.';
         }
 
         RiwayatPemeriksaan::create([
@@ -72,17 +72,57 @@ class MonitoringController extends Controller
         if ($perangkat) {
             $isReachable = in_array($statusHasil, ['Reachable', 'Packet Loss']);
 
-            // 1. Perbarui status konektivitas perangkat (Online / Offline)
             $perangkat->update([
                 'status_konektivitas' => $isReachable ? 'Online' : 'Offline',
             ]);
 
-            // 2. Otomatis sinkronkan status jalur topologi yang menuju perangkat ini (Up / Down)
-            Topologi::where('perangkat_tujuan_id', $perangkat->id)->update([
-                'status_link' => $isReachable ? 'Up' : 'Down',
-            ]);
+            $this->sinkronkanTopologiCascading((int) $perangkat->id, $isReachable);
         }
 
-        return back()->with('success', "Pemeriksaan selesai: {$validated['ip_target']} berstatus {$statusHasil} (status perangkat & link topologi diperbarui).");
+        return back()->with('success', "Pemeriksaan selesai: {$validated['ip_target']} berstatus {$statusHasil} (status perangkat & jalur topologi diperbarui).");
+    }
+
+    public function destroyRiwayat(RiwayatPemeriksaan $riwayat)
+    {
+        $riwayat->delete();
+
+        return back()->with('success', 'Satu baris log riwayat pemeriksaan berhasil dihapus.');
+    }
+
+    public function bersihkanRiwayat()
+    {
+        RiwayatPemeriksaan::query()->delete();
+
+        return back()->with('success', 'Seluruh log riwayat pemeriksaan berhasil dibersihkan.');
+    }
+
+    private function sinkronkanTopologiCascading(int $perangkatId, bool $isAktif): void
+    {
+        Topologi::where('perangkat_tujuan_id', $perangkatId)->update([
+            'status_link' => $isAktif ? 'Up' : 'Down',
+        ]);
+
+        if (!$isAktif) {
+            $jalurAnak = Topologi::where('perangkat_asal_id', $perangkatId)->get();
+
+            foreach ($jalurAnak as $jalur) {
+                $jalur->update(['status_link' => 'Down']);
+
+                if ($jalur->perangkat_tujuan_id) {
+                    $this->sinkronkanTopologiCascading((int) $jalur->perangkat_tujuan_id, false);
+                }
+            }
+        } else {
+            $jalurAnak = Topologi::with('perangkatTujuan')
+                ->where('perangkat_asal_id', $perangkatId)
+                ->get();
+
+            foreach ($jalurAnak as $jalur) {
+                $tujuanOffline = optional($jalur->perangkatTujuan)->status_konektivitas === 'Offline';
+                if (!$tujuanOffline) {
+                    $jalur->update(['status_link' => 'Up']);
+                }
+            }
+        }
     }
 }

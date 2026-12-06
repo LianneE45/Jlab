@@ -28,7 +28,7 @@
         </div>
     </div>
 
-    <!-- Tabel Daftar Koneksi & Segmentasi -->
+<!-- Tabel Daftar Koneksi & Segmentasi -->
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white py-3">
             <h6 class="fw-bold mb-0">Tabel Dokumentasi Jalur Koneksi & Segmentasi</h6>
@@ -70,12 +70,6 @@
                                     </span>
                                 </td>
                                 <td class="text-end">
-                                    <form action="{{ route('topologi.toggle', $t->id) }}" method="POST" class="d-inline">
-                                        @csrf @method('PATCH')
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Ubah Status Up/Down">
-                                            <i class="bi bi-arrow-repeat"></i> Toggle Link
-                                        </button>
-                                    </form>
                                     <form action="{{ route('topologi.destroy', $t->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus jalur koneksi ini?')">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>

@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
     Route::post('/monitoring/ping', [MonitoringController::class, 'ping'])->name('monitoring.ping');
-
+    Route::delete('/monitoring/riwayat/bersihkan', [MonitoringController::class, 'bersihkanRiwayat'])->name('monitoring.riwayat.clear');
+    Route::delete('/monitoring/riwayat/{riwayat}', [MonitoringController::class, 'destroyRiwayat'])->name('monitoring.riwayat.destroy');
     Route::resource('insiden', InsidenController::class)->except(['create', 'show', 'edit']);
 });

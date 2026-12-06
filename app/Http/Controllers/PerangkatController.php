@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PerangkatJaringan;
+use App\Models\Topologi;
 use Illuminate\Http\Request;
 
 class PerangkatController extends Controller
@@ -45,7 +46,8 @@ class PerangkatController extends Controller
             $data['catatan_konfigurasi'] = "[{$waktu}] Konfigurasi awal:\n" . $data['catatan_konfigurasi'];
         }
 
-        PerangkatJaringan::create($data);
+        $perangkat = PerangkatJaringan::create($data);
+        $this->sinkronkanStatusLink($perangkat);
 
         return redirect()->route('perangkat.index')->with('success', 'Perangkat jaringan berhasil ditambahkan.');
     }
@@ -73,6 +75,7 @@ class PerangkatController extends Controller
         unset($data['log_perubahan']);
 
         $perangkat->update($data);
+        $this->sinkronkanStatusLink($perangkat->fresh());
 
         return redirect()->route('perangkat.index')->with('success', 'Data perangkat dan riwayat perubahan konfigurasi berhasil diperbarui.');
     }
@@ -81,5 +84,44 @@ class PerangkatController extends Controller
     {
         $perangkat->delete();
         return redirect()->route('perangkat.index')->with('success', 'Perangkat berhasil dihapus dari inventaris.');
+    }
+
+    private function sinkronkanStatusLink(PerangkatJaringan $perangkat): void
+    {
+        if ($perangkat->status_konektivitas === 'Offline') {
+            $this->sinkronkanTopologiCascading((int) $perangkat->id, false);
+        } elseif ($perangkat->status_konektivitas === 'Online') {
+            $this->sinkronkanTopologiCascading((int) $perangkat->id, true);
+        }
+    }
+
+    private function sinkronkanTopologiCascading(int $perangkatId, bool $isAktif): void
+    {
+        Topologi::where('perangkat_tujuan_id', $perangkatId)->update([
+            'status_link' => $isAktif ? 'Up' : 'Down',
+        ]);
+
+        if (!$isAktif) {
+            $jalurAnak = Topologi::where('perangkat_asal_id', $perangkatId)->get();
+
+            foreach ($jalurAnak as $jalur) {
+                $jalur->update(['status_link' => 'Down']);
+
+                if ($jalur->perangkat_tujuan_id) {
+                    $this->sinkronkanTopologiCascading((int) $jalur->perangkat_tujuan_id, false);
+                }
+            }
+        } else {
+            $jalurAnak = Topologi::with('perangkatTujuan')
+                ->where('perangkat_asal_id', $perangkatId)
+                ->get();
+
+            foreach ($jalurAnak as $jalur) {
+                $tujuanOffline = optional($jalur->perangkatTujuan)->status_konektivitas === 'Offline';
+                if (!$tujuanOffline) {
+                    $jalur->update(['status_link' => 'Up']);
+                }
+            }
+        }
     }
 }

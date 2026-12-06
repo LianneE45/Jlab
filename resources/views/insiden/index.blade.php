@@ -53,7 +53,7 @@
                                 </td>
                                 <td>{{ $item->tindakan_pemulihan ?: '-' }}</td>
                                 <td class="text-end">
-                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalUpdateInsiden{{ $item->id }}">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalUpdateInsiden{{ $item->id }}">
                                         Tindak Lanjut
                                     </button>
                                     <form action="{{ route('insiden.destroy', $item->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus tiket insiden ini?')">
@@ -62,45 +62,6 @@
                                     </form>
                                 </td>
                             </tr>
-
-                            <!-- Modal Tindak Lanjut Insiden -->
-                            <div class="modal fade" id="modalUpdateInsiden{{ $item->id }}" tabindex="-1">
-                                <div class="modal-dialog">
-                                    <form method="POST" action="{{ route('insiden.update', $item->id) }}" class="modal-content">
-                                        @csrf @method('PUT')
-                                        <div class="modal-header">
-                                            <h6 class="modal-title fw-bold">Tindak Lanjut Tiket {{ $item->kode_tiket }}</h6>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                        </div>
-                                        <div class="modal-body row g-3">
-                                            <div class="col-md-6">
-                                                <label class="form-label small fw-semibold">Status Penanganan</label>
-                                                <select name="status_insiden" class="form-select form-select-sm">
-                                                    @foreach (['Open', 'In Progress', 'Resolved'] as $st)
-                                                        <option value="{{ $st }}" {{ $item->status_insiden == $st ? 'selected' : '' }}>{{ $st }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label small fw-semibold">Tingkat Keparahan</label>
-                                                <select name="tingkat_keparahan" class="form-select form-select-sm">
-                                                    @foreach (['Low', 'Medium', 'High', 'Critical'] as $tk)
-                                                        <option value="{{ $tk }}" {{ $item->tingkat_keparahan == $tk ? 'selected' : '' }}>{{ $tk }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                            <div class="col-12">
-                                                <label class="form-label small fw-semibold">Tindakan Pemulihan / Solusi</label>
-                                                <textarea name="tindakan_pemulihan" rows="3" class="form-control form-control-sm" placeholder="Jelaskan langkah perbaikan yang dilakukan...">{{ $item->tindakan_pemulihan }}</textarea>
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
-                                            <button type="submit" class="btn btn-sm btn-success">Simpan Pembaruan</button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
                         @empty
                             <tr>
                                 <td colspan="8" class="text-center text-muted py-4">Belum ada laporan insiden jaringan yang tercatat.</td>
@@ -112,8 +73,49 @@
         </div>
     </div>
 
+    <!-- Modal Tindak Lanjut Insiden -->
+    @foreach ($insiden as $item)
+        <div class="modal fade" id="modalUpdateInsiden{{ $item->id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <form method="POST" action="{{ route('insiden.update', $item->id) }}" class="modal-content">
+                    @csrf @method('PUT')
+                    <div class="modal-header">
+                        <h6 class="modal-title fw-bold">Tindak Lanjut Tiket {{ $item->kode_tiket }}</h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Status Penanganan</label>
+                            <select name="status_insiden" class="form-select form-select-sm">
+                                @foreach (['Open', 'In Progress', 'Resolved'] as $st)
+                                    <option value="{{ $st }}" {{ $item->status_insiden == $st ? 'selected' : '' }}>{{ $st }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Tingkat Keparahan</label>
+                            <select name="tingkat_keparahan" class="form-select form-select-sm">
+                                @foreach (['Low', 'Medium', 'High', 'Critical'] as $tk)
+                                    <option value="{{ $tk }}" {{ $item->tingkat_keparahan == $tk ? 'selected' : '' }}>{{ $tk }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Tindakan Pemulihan / Solusi</label>
+                            <textarea name="tindakan_pemulihan" rows="3" class="form-control form-control-sm" placeholder="Jelaskan langkah perbaikan yang dilakukan...">{{ $item->tindakan_pemulihan }}</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-sm btn-success">Simpan Pembaruan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endforeach
+
     <!-- Modal Lapor Insiden Baru -->
-    <div class="modal fade" id="modalLaporInsiden" tabindex="-1">
+    <div class="modal fade" id="modalLaporInsiden" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">
             <form method="POST" action="{{ route('insiden.store') }}" class="modal-content">
                 @csrf

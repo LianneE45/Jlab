@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\InsidenJaringan;
 use App\Models\PerangkatJaringan;
+use App\Models\Topologi;
 use Illuminate\Http\Request;
 
 class InsidenController extends Controller
@@ -53,9 +54,22 @@ class InsidenController extends Controller
 
         $insiden->update($data);
 
-        // Jika insiden sudah selesai (Resolved), kembalikan status fungsi perangkat ke Normal
-        if ($data['status_insiden'] === 'Resolved') {
-            $insiden->perangkat()->update(['status_fungsi' => 'Normal']);
+        // Jika insiden sudah selesai (Resolved), pulihkan status perangkat & jalur topologi terkait
+        if ($data['status_insiden'] === 'Resolved' && $insiden->perangkat_id) {
+            $masihAdaGangguanLain = InsidenJaringan::where('perangkat_id', $insiden->perangkat_id)
+                ->whereIn('status_insiden', ['Open', 'In Progress'])
+                ->exists();
+
+            if (!$masihAdaGangguanLain) {
+                PerangkatJaringan::where('id', $insiden->perangkat_id)->update([
+                    'status_fungsi' => 'Normal',
+                    'status_konektivitas' => 'Online',
+                ]);
+
+                Topologi::where('perangkat_tujuan_id', $insiden->perangkat_id)->update([
+                    'status_link' => 'Up',
+                ]);
+            }
         }
 
         return redirect()->route('insiden.index')->with('success', "Status tiket {$insiden->kode_tiket} berhasil diperbarui.");
