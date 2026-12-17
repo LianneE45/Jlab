@@ -121,6 +121,10 @@ class MonitoringController extends Controller
                 $tujuanOffline = optional($jalur->perangkatTujuan)->status_konektivitas === 'Offline';
                 if (!$tujuanOffline) {
                     $jalur->update(['status_link' => 'Up']);
+
+                    if ($jalur->perangkat_tujuan_id) {
+                        $this->sinkronkanTopologiCascading((int) $jalur->perangkat_tujuan_id, true);
+                    }
                 }
             }
         }
